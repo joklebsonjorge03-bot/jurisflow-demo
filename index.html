@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>JurisFlow</title>
+<meta name="claude:search" content="JurisFlow é um protótipo navegável de acompanhamento processual, com dados fictícios. Tem painel do escritório, processos, liberação de acesso de clientes e portal mobile do cliente, em azul-marinho e dourado.">
+<style>
+:root{--bg:#0B1120;--bg2:#111C2E;--card:#172438;--gold:#D5AD68;--gl:#E8CA8D;--gd:#8E7046;--tx:#F5F7FA;--tx2:#AAB4C2;--ok:#35B982;--al:#E5A84B;--er:#E35D6A;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,sans-serif}
+h1,h2,.marca{font-family:Georgia,serif;font-weight:400;margin:0 0 12px}.marca{font-size:28px;color:var(--gl)}
+input,select,button{font:inherit;border-radius:6px;padding:9px 12px;border:1px solid #2c3d59;background:var(--bg);color:var(--tx)}
+button{cursor:pointer}.p{background:var(--gold);border-color:var(--gold);color:var(--bg);font-weight:600}
+:focus-visible{outline:2px solid var(--gl);outline-offset:2px}
+.centro{max-width:380px;margin:0 auto;padding:40px 16px;display:grid;gap:10px}
+.app{display:grid;grid-template-columns:200px 1fr;min-height:100vh}
+nav{background:var(--bg2);padding:18px 12px;display:flex;flex-direction:column;gap:4px}
+nav button{text-align:left;border:0;background:none;color:var(--tx2)}nav button.on{color:var(--gl);box-shadow:inset 3px 0 var(--gold)}
+main{padding:22px;min-width:0}
+.g{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:14px}
+.c{background:var(--card);border-radius:10px;padding:14px;margin-bottom:12px}.g .c{margin:0}
+.n{font:32px Georgia,serif;color:var(--gl)}small,.m{color:var(--tx2)}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:9px;border-bottom:1px solid #2c3d59;white-space:nowrap}
+.bar{height:8px;background:var(--gold);border-radius:4px;margin:2px 0 8px}
+.tl{border-left:2px solid var(--gd);padding-left:14px}
+.linha{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.ativo{color:var(--ok)}.pendente{color:var(--al)}.bloqueado{color:var(--er)}
+@media(max-width:700px){.app{display:block}nav{flex-direction:row;overflow-x:auto}nav>*{white-space:nowrap}nav .marca{display:none}}
+</style></head><body><div id="r"></div>
+<script>
+const P=[
+{id:1,n:'0000001-00.2025.8.17.0001',t:'TJPE',u:'1ª Vara Cível',cl:1,adv:'Dra. Ana Lima',s:'Em andamento',d:'2025-03-10',prev:'15/01/2027',m:[['2026-12-18','Juntada de petição','Fonte judicial (simulada)'],['2026-10-02','Audiência de conciliação realizada','Escritório']]},
+{id:2,n:'0000002-00.2024.8.17.0002',t:'TJPE',u:'2ª Vara Cível',cl:1,adv:'Dr. Caio Melo',s:'Aguardando decisão',d:'2024-06-21',prev:'',m:[['2026-11-05','Autos conclusos para o juiz','Fonte judicial (simulada)']]},
+{id:3,n:'0000003-00.2026.5.06.0003',t:'TRT6',u:'1ª Vara do Trabalho',cl:2,adv:'Dra. Ana Lima',s:'Em andamento',d:'2026-02-04',prev:'20/01/2027',m:[['2026-12-22','Audiência designada','Fonte judicial (simulada)']]}];
+const C=[{id:1,nome:'Maria Exemplo',email:'maria@exemplo.com',tel:'(81) 90000-0001',st:'ativo',cod:'JF-DEMO1'},{id:2,nome:'João Teste',email:'joao@exemplo.com',tel:'(81) 90000-0002',st:'pendente',cod:''}];
+const LOG=['29/12/2026: acesso de Maria Exemplo liberado'];
+let v='login',sel=1,cli=1,q='',fs='',erro='',falhas=0,conf=0;
+const e=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const br=d=>d.split('-').reverse().join('/');
+const nome=id=>C.find(c=>c.id===id)?.nome||'Sem cliente';
+const log=t=>LOG.unshift(new Date().toLocaleDateString('pt-BR')+': '+t);
+function go(x,id){v=x;if(id)sel=id;conf=0;erro='';draw();scrollTo(0,0)}
+function entrar(){const a=U.value.trim().toLowerCase(),s=S.value;
+if(a==='admin@demo.com'&&s==='demo123')return go('dash');
+const c=C.find(c=>c.email===a&&c.st==='ativo');
+if(c&&s==='demo123'){cli=c.id;return go('portal',P.find(p=>p.cl===c.id)?.id)}
+erro='E-mail ou senha incorretos, ou acesso ainda não liberado.';draw()}
+function codigo(){if(falhas>=5)return;const c=C.find(c=>c.cod&&c.cod===K.value.trim().toUpperCase()&&c.st==='ativo');
+if(c){falhas=0;cli=c.id;log('entrada por código: '+c.nome);return go('portal',P.find(p=>p.cl===c.id)?.id)}
+falhas++;log('tentativa com código inválido');erro=falhas>=5?'Acesso por código bloqueado após 5 tentativas. Fale com o escritório.':'Código inválido ou revogado.';draw()}
+function acesso(id,st){const c=C.find(c=>c.id===id);
+if(st==='ativo'&&conf!==id){conf=id;return draw()}
+c.st=st;c.cod=st==='ativo'?'JF-'+Math.random().toString(36).slice(2,8).toUpperCase():'';conf=0;log((st==='ativo'?'acesso liberado: ':'acesso bloqueado: ')+c.nome);draw()}
+function salvar(ev){ev.preventDefault();const id=C.length+1;C.push({id,nome:N.value,email:E.value.trim().toLowerCase(),tel:T.value,st:'pendente',cod:''});
+const p=P.find(p=>p.id==V.value);if(p)p.cl=id;log('cliente cadastrado (pendente): '+N.value);go('clientes')}
+const barras=k=>Object.entries(P.reduce((a,p)=>(a[p[k]]=(a[p[k]]||0)+1,a),{})).map(([n,q])=>`${n}: ${q}<div class="bar" style="width:${q/P.length*100}%"></div>`).join('');
+const linhas=()=>P.filter(p=>(p.n+nome(p.cl)+p.adv+p.t).toLowerCase().includes(q.toLowerCase())&&(!fs||p.s===fs)).map(p=>`<tr><td><button onclick="go('det',${p.id})">${p.n}</button></td><td>${p.t}</td><td>${e(nome(p.cl))}</td><td>${p.adv}</td><td>${p.s}</td></tr>`).join('')||'<tr><td colspan="5">Nenhum processo encontrado. Mude a busca ou o filtro.</td></tr>';
+const tela={
+dash:()=>`<h1>Visão do escritório</h1><div class="g">${[['Processos',P.length],['Em andamento',P.filter(p=>p.s==='Em andamento').length],['Clientes',C.length],['Acessos pendentes',C.filter(c=>c.st==='pendente').length]].map(x=>`<div class="c"><div class="n">${x[1]}</div>${x[0]}</div>`).join('')}</div>
+<div class="g"><div class="c"><h2>Por situação</h2>${barras('s')}</div><div class="c"><h2>Por tribunal</h2>${barras('t')}</div></div>
+<div class="c"><h2>Próximos prazos</h2>15/01/2027: manifestação, processo 0000001<br>20/01/2027: audiência, processo 0000003</div>
+<div class="c"><h2>Auditoria</h2>${LOG.slice(0,6).map(e).join('<br>')}</div>`,
+proc:()=>`<h1>Processos</h1><div class="linha"><input aria-label="Buscar" placeholder="Número, cliente, responsável" value="${e(q)}" oninput="q=this.value;tb.innerHTML=linhas()"><select aria-label="Situação" onchange="fs=this.value;draw()"><option value="">Todas as situações</option>${['Em andamento','Aguardando decisão'].map(s=>`<option ${s===fs?'selected':''}>${s}</option>`).join('')}</select></div><div class="c scroll"><table><tr><th>Número</th><th>Tribunal</th><th>Cliente</th><th>Responsável</th><th>Situação</th></tr><tbody id="tb">${linhas()}</tbody></table></div>`,
+det:()=>{const p=P.find(p=>p.id===sel);return `<button onclick="go('proc')">Voltar aos processos</button><h1>${p.n}</h1><div class="c">${p.t}, ${p.u}<br>Cliente: ${e(nome(p.cl))}<br>Responsável: ${p.adv}<br>Distribuído em ${br(p.d)} (${Math.floor((new Date('2026-12-29')-new Date(p.d))/864e5)} dias até 29/12/2026)</div><div class="c tl">${p.m.map(m=>`<p><b>${br(m[0])}</b> ${m[1]}<br><small>Origem: ${m[2]}</small></p>`).join('')}</div>`},
+clientes:()=>`<h1>Clientes</h1><div class="linha"><button class="p" onclick="go('novo')">Cadastrar cliente</button></div>${C.map(c=>`<div class="c"><b>${e(c.nome)}</b> <span class="${c.st}">${c.st}</span><br><small>${e(c.email)}, ${e(c.tel)}. Processos vinculados: ${P.filter(p=>p.cl===c.id).length}</small>${c.cod?`<br>Código: <b>${c.cod}</b>`:''}${conf===c.id?'<p>Conferiu os dados e os processos vinculados?</p>':''}<div class="linha">${c.st==='ativo'?`<button onclick="acesso(${c.id},'bloqueado')">Bloquear e revogar código</button>`:`<button class="p" onclick="acesso(${c.id},'ativo')">${conf===c.id?'Confirmar liberação':'Conferir e liberar'}</button>`}</div></div>`).join('')}`,
+novo:()=>`<h1>Cadastrar cliente</h1><form class="c centro" onsubmit="salvar(event)"><input id="N" required placeholder="Nome"><input id="E" type="email" required placeholder="E-mail"><input id="T" placeholder="WhatsApp"><select id="V" aria-label="Processo"><option value="">Vincular depois</option>${P.map(p=>`<option value="${p.id}">${p.n} (${e(nome(p.cl))})</option>`).join('')}</select><small>O acesso fica pendente até a conferência.</small><button class="p">Salvar cliente</button></form>`};
+function portal(){const l=P.filter(p=>p.cl===cli),p=l.find(p=>p.id===sel)||l[0];
+return `<div class="centro"><div class="marca">JurisFlow</div><div>Olá, ${e(nome(cli))}</div>${p?`<div class="c" style="border-top:3px solid var(--gold)"><small>Processo ${p.n}</small><h1>${p.s}</h1><p><small>Última movimentação, ${br(p.m[0][0])}</small><br>${p.m[0][1]}</p><p><small>Previsão de atendimento do escritório</small><br>${p.prev||'A confirmar'}</p><small>Não é previsão de decisão judicial.</small></div>`:'<div class="c">Nenhum processo liberado ainda. Fale com o escritório.</div>'}
+<button class="p" onclick="this.textContent='Demonstração: aqui abriria o WhatsApp do escritório'">Falar com o escritório</button>
+${l.length>1?`<details><summary class="m">Você possui outros processos</summary>${l.filter(x=>x!==p).map(x=>`<p><button onclick="go('portal',${x.id})">${x.n}</button></p>`).join('')}</details>`:''}<button onclick="go('login')">Sair</button></div>`}
+function draw(){r.innerHTML=v==='login'?`<div class="centro"><div class="marca">JurisFlow</div><div class="m">Inteligência jurídica. Transparência processual.</div><form class="c centro" style="padding:14px" onsubmit="event.preventDefault();entrar()"><input id="U" type="email" placeholder="E-mail" required><input id="S" type="password" placeholder="Senha" required><button class="p">Entrar</button></form><form class="linha" onsubmit="event.preventDefault();codigo()"><input id="K" placeholder="Código individual" required><button>Entrar com código</button></form><div role="alert" class="bloqueado">${erro}</div><small>Protótipo com dados fictícios. Não insira dados reais.<br>Escritório: admin@demo.com / demo123<br>Cliente: maria@exemplo.com / demo123 ou código JF-DEMO1</small><button onclick="alert_.textContent='No protótipo não há envio de e-mail. Use a senha demo123.'">Esqueci a senha</button><small id="alert_"></small></div>`
+:v==='portal'?portal():`<div class="app"><nav><div class="marca">JurisFlow</div>${[['dash','Dashboard'],['proc','Processos'],['clientes','Clientes']].map(([k,t])=>`<button class="${v===k?'on':''}" onclick="go('${k}')">${t}</button>`).join('')}<button onclick="go('login')">Sair</button></nav><main><small>Dados de demonstração</small>${tela[v]()}</main></div>`}
+draw();
+</script></body></html>
