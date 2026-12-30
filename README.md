@@ -21,4 +21,4 @@ Legal case tracking platform for law firms and their clients (HTML, CSS, JavaScr
 Python, Pandas, Streamlit, SQLite, process automation
 
 ## Contact
-Email: seu-email@exemplo.com
+Email: joklebsonjorge03@gmail.com
